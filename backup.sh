@@ -56,7 +56,12 @@ POSTGRES_HOST_OPTS="-h $POSTGRES_HOST -p $POSTGRES_PORT -U $POSTGRES_USER $POSTG
 
 echo "Creating dump of ${POSTGRES_DATABASE} database from ${POSTGRES_HOST}..."
 
-pg_dump $POSTGRES_HOST_OPTS $POSTGRES_DATABASE | gzip > dump.sql.gz
+set -o pipefail
+if ! pg_dump $POSTGRES_HOST_OPTS $POSTGRES_DATABASE | gzip > dump.sql.gz; then
+  echo "pg_dump of ${POSTGRES_DATABASE} failed; nothing uploaded" >&2
+  rm -f dump.sql.gz
+  exit 3
+fi
 
 echo "Uploading dump to $S3_BUCKET"
 
